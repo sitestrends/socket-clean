@@ -30,6 +30,34 @@ socket.on("register", (userId) => {
     io.emit("online_users", Object.keys(users));
 });
 
+// ------------------------------------------
+// CUSTOMIZER ASSIGNMENT UPDATES
+// ------------------------------------------
+
+socket.on("assignment_updated", (data) => {
+
+    const recipients = data.to || [];
+
+    recipients.forEach(userId => {
+
+        const targetSockets = users[String(userId)];
+
+        if (!targetSockets) return;
+
+        targetSockets.forEach(socketId => {
+
+            io.to(socketId).emit("assignment_updated", {
+                submission_id: data.submission_id
+            });
+
+        });
+
+    });
+
+    console.log("ASSIGNMENT UPDATED:", data.submission_id);
+
+});
+
 socket.on("typing", (data) => {
       
     const targetSockets = users[String(data.to)];
