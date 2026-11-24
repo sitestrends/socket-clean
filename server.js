@@ -35,7 +35,7 @@ socket.on("register", (userId) => {
 // ------------------------------------------
 
 socket.on("assignment_updated", (data) => {
-
+console.log("ASSIGNMENT EVENT RECEIVED:", data);
     const recipients = data.to || [];
 
     recipients.forEach(userId => {
