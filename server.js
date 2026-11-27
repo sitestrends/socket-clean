@@ -35,14 +35,19 @@ socket.on("register", (userId) => {
 // ------------------------------------------
 
 socket.on("assignment_updated", (data) => {
-console.log("ASSIGNMENT EVENT RECEIVED:", data);
+
+    console.log("ASSIGNMENT EVENT RECEIVED:", data);
+
     const recipients = data.to || [];
 
     recipients.forEach(userId => {
 
         const targetSockets = users[String(userId)];
 
-        if (!targetSockets) return;
+        if (!targetSockets) {
+            console.log("CUSTOMIZER NOT CONNECTED:", userId);
+            return;
+        }
 
         targetSockets.forEach(socketId => {
 
@@ -54,9 +59,10 @@ console.log("ASSIGNMENT EVENT RECEIVED:", data);
 
     });
 
-    console.log("ASSIGNMENT UPDATED:", data.submission_id);
+    console.log("ASSIGNMENT UPDATE SENT:", data.submission_id);
 
 });
+
 
 socket.on("typing", (data) => {
       
