@@ -111,6 +111,67 @@ socket.on("assignment_updated", (data) => {
 
 });
 
+// --------------------------------------------------
+// PROJECT GROUP CHAT: JOIN CONVERSATION
+// --------------------------------------------------
+
+socket.on("join_project_conversation", async (data) => {
+
+    try {
+
+        const conversationId = Number(data.conversationId);
+
+        if (!Number.isInteger(conversationId) || conversationId <= 0) {
+            console.log("INVALID CONVERSATION ID");
+            return;
+        }
+
+        if (!socket.userId || !socket.userType) {
+            console.log("UNREGISTERED SOCKET CANNOT JOIN PROJECT CHAT");
+            return;
+        }
+
+        const [rows] = await db.query(
+            `SELECT id
+             FROM site_conversation_participants
+             WHERE conversation_id = ?
+             AND user_id = ?
+             AND user_role = ?
+             AND is_active = 1
+             LIMIT 1`,
+            [conversationId, socket.userId, socket.userType]
+        );
+
+        if (rows.length === 0) {
+            console.log(
+                "PROJECT CHAT ACCESS DENIED:",
+                socket.userId,
+                socket.userType,
+                conversationId
+            );
+            return;
+        }
+
+        const roomName = "project_conversation_" + conversationId;
+
+        await socket.join(roomName);
+
+        socket.projectConversationRoom = roomName;
+
+        console.log(
+            "PROJECT CHAT JOINED:",
+            socket.userId,
+            socket.userType,
+            conversationId
+        );
+
+    } catch (error) {
+
+        console.error("PROJECT CHAT JOIN ERROR:", error.message);
+
+    }
+
+});
 
 socket.on("typing", (data) => {
       
