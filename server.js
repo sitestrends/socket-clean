@@ -51,9 +51,16 @@ const users = {};
 
 io.on("connection", (socket) => {
 socket.onAny((eventName, ...args) => { console.log("EVENT RECEIVED:", eventName, args); });
-socket.on("register", (userId) => {
 
-    userId = String(userId);
+socket.on("register", (data) => {
+
+    const userId = String(data.userId);
+    const userType = String(data.userType);
+
+    if (!["administrator", "customer", "customizer"].includes(userType)) {
+        console.log("INVALID USER TYPE:", userType);
+        return;
+    }
 
     if (!users[userId]) {
         users[userId] = new Set();
@@ -61,9 +68,14 @@ socket.on("register", (userId) => {
 
     users[userId].add(socket.id);
 
-    console.log("REGISTER:", userId);
+    // Store identity for this individual connection
+    socket.userId = userId;
+    socket.userType = userType;
+
+    console.log("REGISTER:", userId, userType);
 
     io.emit("online_users", Object.keys(users));
+
 });
 
 // ------------------------------------------
