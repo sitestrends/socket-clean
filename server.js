@@ -31,6 +31,16 @@ db.getConnection()
         console.error("MYSQL CONNECTION FAILED:", error.message);
     });
 
+db.query(
+    "SELECT COUNT(*) AS total FROM site_conversation_participants WHERE is_active = 1"
+)
+.then(([rows]) => {
+    console.log("ACTIVE CHAT PARTICIPANTS:", rows[0].total);
+})
+.catch(error => {
+    console.error("PARTICIPANT TEST FAILED:", error.message);
+});
+
 const io = new Server(server, {
 cors: {
 origin: "*"
