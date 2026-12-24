@@ -92,6 +92,15 @@ socket.on("assignment_updated", (data) => {
 
         const targetSockets = users[String(userId)];
 
+        console.log("MESSAGE RECIPIENT:", msg.to);
+console.log("RECIPIENT SOCKETS:", targetSockets ? [...targetSockets] : "NONE");
+console.log("CONNECTED SOCKET IDENTITIES:",
+    Object.entries(users).map(([id, sockets]) => ({
+        userId: id,
+        sockets: [...sockets]
+    }))
+);
+        
         if (!targetSockets) {
             console.log("CUSTOMIZER NOT CONNECTED:", userId);
             return;
