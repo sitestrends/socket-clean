@@ -221,6 +221,20 @@ socket.on("send_message", (data) => {
     const targetSockets = users[String(msg.to)];
 
     console.log("SEND FILE MESSAGE:", msg);
+    console.log("MESSAGE RECIPIENT:", msg.to);
+
+    console.log(
+        "RECIPIENT SOCKETS:",
+        targetSockets ? [...targetSockets] : "NONE"
+    );
+
+    console.log(
+        "CONNECTED SOCKET IDENTITIES:",
+        Object.entries(users).map(([id, sockets]) => ({
+            userId: id,
+            sockets: [...sockets]
+        }))
+    );
 
     if (targetSockets) {
         targetSockets.forEach(socketId => {
