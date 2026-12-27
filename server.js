@@ -173,6 +173,96 @@ socket.on("join_project_conversation", async (data) => {
 
 });
 
+// --------------------------------------------------
+// PROJECT GROUP CHAT: SEND MESSAGE
+// --------------------------------------------------
+
+socket.on("send_project_message", async (data) => {
+
+    try {
+
+        const conversationId = Number(data.conversationId);
+        const message = String(data.message || "").trim();
+
+        if (!Number.isInteger(conversationId) || conversationId <= 0) {
+            console.log("INVALID PROJECT CONVERSATION ID");
+            return;
+        }
+
+        if (!socket.userId || !socket.userType) {
+            console.log("UNREGISTERED SOCKET CANNOT SEND PROJECT MESSAGE");
+            return;
+        }
+
+        if (!message) {
+            console.log("EMPTY PROJECT MESSAGE");
+            return;
+        }
+
+        // VERIFY ACTIVE PARTICIPANT
+
+        const [participants] = await db.query(
+            `SELECT id
+             FROM site_conversation_participants
+             WHERE conversation_id = ?
+             AND user_id = ?
+             AND user_role = ?
+             AND is_active = 1
+             LIMIT 1`,
+            [conversationId, socket.userId, socket.userType]
+        );
+
+        if (participants.length === 0) {
+            console.log("PROJECT MESSAGE ACCESS DENIED");
+            return;
+        }
+
+        // SAVE MESSAGE
+
+        const [result] = await db.query(
+            `INSERT INTO site_conversation_messages
+             (conversation_id, sender_id, sender_role, message, message_type)
+             VALUES (?, ?, ?, ?, 'text')`,
+            [
+                conversationId,
+                socket.userId,
+                socket.userType,
+                message
+            ]
+        );
+
+        // GET SAVED MESSAGE
+
+        const [savedMessages] = await db.query(
+            `SELECT *
+             FROM site_conversation_messages
+             WHERE id = ?
+             LIMIT 1`,
+            [result.insertId]
+        );
+
+        const savedMessage = savedMessages[0];
+
+        // BROADCAST TO PROJECT CHAT ROOM
+
+        const roomName = "project_conversation_" + conversationId;
+
+        io.to(roomName).emit("receive_project_message", savedMessage);
+
+        console.log(
+            "PROJECT MESSAGE SENT:",
+            result.insertId,
+            conversationId
+        );
+
+    } catch (error) {
+
+        console.error("PROJECT MESSAGE ERROR:", error.message);
+
+    }
+
+});
+    
 socket.on("typing", (data) => {
       
     const targetSockets = users[String(data.to)];
