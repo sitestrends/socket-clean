@@ -158,6 +158,10 @@ socket.on("join_project_conversation", async (data) => {
 
         socket.projectConversationRoom = roomName;
 
+        socket.emit("project_conversation_joined", {
+            conversationId: conversationId
+        });
+
         console.log(
             "PROJECT CHAT JOINED:",
             socket.userId,
