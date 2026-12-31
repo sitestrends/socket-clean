@@ -283,20 +283,52 @@ socket.on("send_project_message", async (data) => {
 
         }
 
-        // BROADCAST TO PROJECT ROOM
+        // BROADCAST TO PROJECT ROOM WITH ROLE-BASED PRIVACY
 
         const roomName = "project_conversation_" + conversationId;
 
-        io.to(roomName).emit("receive_project_message", {
-            id: result.insertId,
-            conversation_id: conversationId,
-            sender_id: Number(socket.userId),
-            sender_role: socket.userType,
-            sender_name: senderName,
-            message: message,
-            message_type: "text",
-            created_at: new Date().toISOString()
-        });
+        const roomSocketIds =
+            io.sockets.adapter.rooms.get(roomName) || new Set();
+
+        for (const socketId of roomSocketIds) {
+
+            const targetSocket =
+                io.sockets.sockets.get(socketId);
+
+            if (!targetSocket) {
+                continue;
+            }
+
+            let displayName = senderName;
+
+            // Customers must not see customizer identities.
+            if (
+                targetSocket.userType === "customer" &&
+                socket.userType === "customizer"
+            ) {
+                displayName = "Project Team";
+            }
+
+            // Customizers must not see customer identities.
+            if (
+                targetSocket.userType === "customizer" &&
+                socket.userType === "customer"
+            ) {
+                displayName = "Customer";
+            }
+
+            targetSocket.emit("receive_project_message", {
+                id: result.insertId,
+                conversation_id: conversationId,
+                sender_id: Number(socket.userId),
+                sender_role: socket.userType,
+                sender_name: displayName,
+                message: message,
+                message_type: "text",
+                created_at: new Date().toISOString()
+            });
+
+        }
 
         console.log(
             "PROJECT MESSAGE SENT:",
