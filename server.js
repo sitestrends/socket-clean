@@ -173,6 +173,151 @@ socket.on("join_project_conversation", async (data) => {
 
 });
 
+socket.on("send_project_message", async (data) => {
+
+    try {
+
+        const conversationId = Number(data.conversationId);
+        const message = String(data.message || "").trim();
+
+        if (
+            !Number.isInteger(conversationId) ||
+            conversationId <= 0 ||
+            !message
+        ) {
+            socket.emit("project_message_error", {
+                message: "Invalid conversation or empty message."
+            });
+            return;
+        }
+
+        if (message.length > 10000) {
+            socket.emit("project_message_error", {
+                message: "Message is too long."
+            });
+            return;
+        }
+
+        if (!socket.userId || !socket.userType) {
+            socket.emit("project_message_error", {
+                message: "You must be logged in to send messages."
+            });
+            return;
+        }
+
+        // VERIFY ACTIVE PROJECT PARTICIPATION
+
+        const [participants] = await db.query(
+            `SELECT id
+             FROM site_conversation_participants
+             WHERE conversation_id = ?
+               AND user_id = ?
+               AND user_role = ?
+               AND is_active = 1
+             LIMIT 1`,
+            [
+                conversationId,
+                socket.userId,
+                socket.userType
+            ]
+        );
+
+        if (participants.length === 0) {
+            socket.emit("project_message_error", {
+                message: "You do not have access to this project."
+            });
+            return;
+        }
+
+        // SAVE MESSAGE
+
+        const [result] = await db.query(
+            `INSERT INTO site_conversation_messages
+                (
+                    conversation_id,
+                    sender_id,
+                    sender_role,
+                    message,
+                    message_type
+                )
+             VALUES (?, ?, ?, ?, 'text')`,
+            [
+                conversationId,
+                socket.userId,
+                socket.userType,
+                message
+            ]
+        );
+
+        // GET SENDER DISPLAY NAME
+
+        let senderName = "Project Team";
+
+        if (socket.userType === "customer") {
+
+            const [rows] = await db.query(
+                `SELECT full_name AS name
+                 FROM site_intake_details
+                 WHERE id = ?
+                 LIMIT 1`,
+                [socket.userId]
+            );
+
+            if (rows.length) {
+                senderName = rows[0].name || senderName;
+            }
+
+        } else {
+
+            const [rows] = await db.query(
+                `SELECT name
+                 FROM user
+                 WHERE id = ?
+                 LIMIT 1`,
+                [socket.userId]
+            );
+
+            if (rows.length) {
+                senderName = rows[0].name || senderName;
+            }
+
+        }
+
+        // BROADCAST TO PROJECT ROOM
+
+        const roomName = "project_conversation_" + conversationId;
+
+        io.to(roomName).emit("receive_project_message", {
+            id: result.insertId,
+            conversation_id: conversationId,
+            sender_id: Number(socket.userId),
+            sender_role: socket.userType,
+            sender_name: senderName,
+            message: message,
+            message_type: "text",
+            created_at: new Date().toISOString()
+        });
+
+        console.log(
+            "PROJECT MESSAGE SENT:",
+            socket.userId,
+            socket.userType,
+            conversationId,
+            result.insertId
+        );
+
+    } catch (error) {
+
+        console.error("PROJECT MESSAGE SEND ERROR:", error.message);
+
+        socket.emit("project_message_error", {
+            message: "Unable to send project message."
+        });
+
+    }
+
+});
+
 // --------------------------------------------------
 // PROJECT GROUP CHAT: SEND MESSAGE
 // --------------------------------------------------
